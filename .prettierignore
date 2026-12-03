@@ -9,3 +9,6 @@ mise.lock
 # Miscellaneous
 /static/
 old/
+
+# Tool-generated config
+.impeccable/
