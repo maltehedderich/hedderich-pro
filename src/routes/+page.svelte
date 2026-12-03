@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { resolve } from '$app/paths';
+	import ArrowRight from '~icons/lucide/arrow-right';
 	import ArrowUpRight from '~icons/lucide/arrow-up-right';
 	import Mail from '~icons/lucide/mail';
 	import Github from '~icons/bxl/github';
@@ -74,8 +77,22 @@
 		`${visiblePosts.length} of ${data.posts.length} piece${data.posts.length === 1 ? '' : 's'}`
 	);
 
-	const togglePostVisibility = () => {
+	// Expanding moves focus to the first revealed piece, so keyboard users land on the new
+	// content; collapsing keeps focus on the toggle and keeps it in view.
+	const togglePostVisibility = async (event: MouseEvent & { currentTarget: HTMLButtonElement }) => {
+		const toggle = event.currentTarget;
 		showAllPosts = !showAllPosts;
+		await tick();
+
+		if (showAllPosts) {
+			document
+				.querySelector<HTMLAnchorElement>(
+					`#writing-post-list li:nth-child(${initialVisiblePosts + 1}) a`
+				)
+				?.focus();
+		} else {
+			toggle.scrollIntoView({ block: 'nearest' });
+		}
 	};
 
 	const projectDateFormat = new Intl.DateTimeFormat('en', {
@@ -94,7 +111,18 @@
 		{ id: 'contact', href: '#contact', label: 'Contact' }
 	];
 
-	const projects: Project[] = [
+	// Newest launch first, then projects still to launch; the first commit breaks ties.
+	const compareProjects = (a: Project, b: Project) => {
+		if (a.launched !== b.launched) {
+			if (!a.launched) return 1;
+			if (!b.launched) return -1;
+			return b.launched.localeCompare(a.launched);
+		}
+
+		return b.firstCommit.localeCompare(a.firstCommit);
+	};
+
+	const projectEntries: Project[] = [
 		{
 			description:
 				'Generates sets of badges that share one art direction, so they look like they belong together.',
@@ -133,17 +161,18 @@
 		}
 	];
 
+	const projects = projectEntries.toSorted(compareProjects);
+
 	// Derived from the project list, so the hero never needs a hand-written status update.
-	const latestLaunch = projects
-		.filter((project): project is Project & { launched: string } => Boolean(project.launched))
-		.toSorted((a, b) => b.launched.localeCompare(a.launched))
-		.at(0);
+	const latestLaunch = projects.find((project): project is Project & { launched: string } =>
+		Boolean(project.launched)
+	);
 
 	const emailChannel = {
 		icon: Mail,
 		id: 'email',
 		label: 'Email',
-		loadingText: 'Loading...'
+		loadingText: 'Loading…'
 	} as const;
 
 	const channels: Channel[] = [
@@ -314,7 +343,7 @@
 	<svelte:element this={'script'} type="application/ld+json">{structuredData}</svelte:element>
 </svelte:head>
 
-<main class="ds-page" id="main-content" tabindex="-1">
+<div class="ds-page">
 	<div class="ds-page-frame ds-page-stack">
 		<header class="home-masthead">
 			<p class="ds-eyebrow home-masthead__eyebrow">AI engineer &amp; product builder</p>
@@ -331,55 +360,54 @@
 			<ThemeToggle class="home-masthead__theme" />
 		</header>
 
-		<section aria-describedby="hero-support" aria-labelledby="hero-name" class="home-hero">
-			<div class="portrait-shell">
-				<figure class="portrait-frame">
-					<enhanced:img
-						alt="Portrait of Malte Hedderich"
-						class="portrait-image"
-						decoding="async"
-						fetchpriority="high"
-						loading="eager"
-						sizes="(min-width: 1280px) 320px, (min-width: 1024px) 272px, 128px"
-						src="../lib/assets/malte-hedderich.png?w=640;320;272;256;128"
-					/>
-				</figure>
+		<main class="home-main ds-page-stack" id="main-content" tabindex="-1">
+			<section aria-labelledby="hero-name" class="home-hero">
+				<div class="portrait-shell">
+					<figure class="portrait-frame">
+						<enhanced:img
+							alt="Portrait of Malte Hedderich"
+							class="portrait-image"
+							decoding="async"
+							fetchpriority="high"
+							loading="eager"
+							sizes="(min-width: 1280px) 320px, (min-width: 1024px) 272px, 128px"
+							src="../lib/assets/malte-hedderich.png?w=640;320;272;256;128"
+						/>
+					</figure>
 
-				{#if latestLaunch}
-					<dl class="hero-latest">
-						<dt>Latest launch</dt>
-						<dd>
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-							<a href={latestLaunch.url}>{latestLaunch.title}</a>
-							<time datetime={latestLaunch.launched}
-								>{formatProjectDate(latestLaunch.launched)}</time
-							>
-						</dd>
-					</dl>
-				{/if}
-			</div>
-
-			<div class="hero-copy">
-				<div class="space-y-5">
-					<h1 class="hero-name" id="hero-name">Malte Hedderich</h1>
-					<p class="hero-thesis">
-						AI engineer. What I learn building, selling and running my own products with AI.
-					</p>
+					{#if latestLaunch}
+						<dl class="hero-latest">
+							<dt>Latest launch</dt>
+							<dd>
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+								<a href={latestLaunch.url}>{latestLaunch.title}</a>
+								<time datetime={latestLaunch.launched}
+									>{formatProjectDate(latestLaunch.launched)}</time
+								>
+							</dd>
+						</dl>
+					{/if}
 				</div>
 
-				<div class="hero-support" id="hero-support">
-					<p>
-						I build and ship my own products with AI, four since August 2024, and share what I learn
-						from them, misses included.
-					</p>
-					<dl class="hero-learnings">
-						{#each learnings as learning (learning.id)}
-							<div>
-								<dt>{learning.label}</dt>
-								<dd>{learning.text}</dd>
-							</div>
-						{/each}
-					</dl>
+				<div class="hero-copy">
+					<div class="hero-intro">
+						<h1 class="hero-name" id="hero-name">Malte Hedderich</h1>
+						<p class="hero-thesis">
+							AI engineer. What I learn building, selling and running my own products with AI.
+						</p>
+					</div>
+
+					<div class="hero-support">
+						<p>Four launched since August&nbsp;2024, misses included.</p>
+						<dl class="hero-learnings">
+							{#each learnings as learning (learning.id)}
+								<div>
+									<dt>{learning.label}</dt>
+									<dd>{learning.text}</dd>
+								</div>
+							{/each}
+						</dl>
+					</div>
 				</div>
 
 				<div class="hero-follow">
@@ -408,130 +436,139 @@
 						{/each}
 					</ul>
 				</div>
-			</div>
-		</section>
+			</section>
 
-		<section aria-labelledby="projects-title" class="ds-section scroll-mt-24" id="projects">
-			<div class="ds-section__rail space-y-4">
-				<h2 class="ds-section__heading" id="projects-title">Projects</h2>
-				<p class="ds-section__copy">Four products built after hours. All are live.</p>
-			</div>
+			<section aria-labelledby="projects-title" class="ds-section" id="projects">
+				<div class="ds-section__rail space-y-4">
+					<h2 class="ds-section__heading" id="projects-title">Projects</h2>
+					<p class="ds-section__copy">Four products built after hours. All are live.</p>
+				</div>
 
-			<ul class="project-grid" role="list">
-				{#each projects as project (project.id)}
-					<li>
-						<Card class="project-card" href={project.url} title={project.title}>
-							{#snippet footer()}
-								<span class="project-url">{project.url.replace('https://', '')}</span>
-								<ArrowUpRight aria-hidden="true" class="size-4 shrink-0" />
-							{/snippet}
+				<ul class="project-grid" role="list">
+					{#each projects as project (project.id)}
+						<li>
+							<Card class="project-card" href={project.url} title={project.title}>
+								{#snippet footer()}
+									<span class="project-url">{project.url.replace('https://', '')}</span>
+									<ArrowUpRight aria-hidden="true" class="size-5 shrink-0" />
+								{/snippet}
 
-							<p>{project.description}</p>
+								<p>{project.description}</p>
 
-							<dl class="project-dates">
-								<div>
-									<dt>First commit</dt>
-									<dd>
-										<time datetime={project.firstCommit}>
-											{formatProjectDate(project.firstCommit)}
-										</time>
-									</dd>
-								</div>
-								{#if project.launched}
+								<dl class="project-dates">
 									<div>
-										<dt>Launched</dt>
+										<dt>First commit</dt>
 										<dd>
-											<time datetime={project.launched}>{formatProjectDate(project.launched)}</time>
+											<time datetime={project.firstCommit}>
+												{formatProjectDate(project.firstCommit)}
+											</time>
 										</dd>
 									</div>
-								{/if}
-							</dl>
-						</Card>
-					</li>
-				{/each}
-			</ul>
-		</section>
+									{#if project.launched}
+										<div>
+											<dt>Launched</dt>
+											<dd>
+												<time datetime={project.launched}
+													>{formatProjectDate(project.launched)}</time
+												>
+											</dd>
+										</div>
+									{/if}
+								</dl>
+							</Card>
+						</li>
+					{/each}
+				</ul>
+			</section>
 
-		<section aria-labelledby="writing-title" class="ds-section scroll-mt-24" id="writing">
-			<div class="ds-section__rail space-y-4">
-				<h2 class="ds-section__heading" id="writing-title">Writing</h2>
-				<p class="ds-section__copy">
-					Essays published here and elsewhere, with the latest pieces visible first.
-				</p>
-			</div>
-
-			<div class="space-y-5">
-				<div id="writing-post-list">
-					<EditorialList items={visiblePosts}>
-						{#snippet row(post)}<WritingLink {post} showDate={false} />{/snippet}
-					</EditorialList>
+			<section aria-labelledby="writing-title" class="ds-section" id="writing">
+				<div class="ds-section__rail space-y-4">
+					<h2 class="ds-section__heading" id="writing-title">Writing</h2>
+					<p class="ds-section__copy">
+						Essays published here and elsewhere, with the latest pieces visible first.
+					</p>
 				</div>
 
-				{#if hiddenPostCount > 0}
+				<div class="writing-body">
+					<div class="writing-list" id="writing-post-list">
+						<EditorialList items={visiblePosts}>
+							{#snippet row(post)}<WritingLink {post} showDate={false} />{/snippet}
+						</EditorialList>
+					</div>
+
 					<div class="writing-controls">
-						<p class="writing-count">Showing {visiblePostCountLabel}</p>
+						<div class="writing-summary">
+							{#if hiddenPostCount > 0}
+								<p class="writing-count">Showing {visiblePostCountLabel}</p>
+							{/if}
+							<a class="ds-inline-link" href={resolve('/blog/')}>
+								All writing
+								<ArrowRight aria-hidden="true" class="ds-inline-link__icon" />
+							</a>
+						</div>
 
-						<Button
-							aria-controls="writing-post-list"
-							aria-expanded={showAllPosts}
-							class="writing-toggle"
-							onclick={togglePostVisibility}
-							variant="secondary"
-						>
-							{showAllPosts
-								? 'Show fewer pieces'
-								: `Show ${hiddenPostCount} more piece${hiddenPostCount === 1 ? '' : 's'}`}
-						</Button>
+						{#if hiddenPostCount > 0}
+							<Button
+								aria-controls="writing-post-list"
+								aria-expanded={showAllPosts}
+								class="writing-toggle"
+								onclick={togglePostVisibility}
+								variant="secondary"
+							>
+								{showAllPosts
+									? 'Show fewer pieces'
+									: `Show ${hiddenPostCount} more piece${hiddenPostCount === 1 ? '' : 's'}`}
+							</Button>
+						{/if}
 					</div>
-				{/if}
-			</div>
-		</section>
+				</div>
+			</section>
 
-		<section aria-labelledby="experience-title" class="ds-section scroll-mt-24" id="experience">
-			<div class="ds-section__rail space-y-4">
-				<h2 class="ds-section__heading" id="experience-title">Background</h2>
-			</div>
-
-			<article class="background-panel ds-surface" data-mode="dark">
-				<div class="background-intro">
-					<h3 class="ds-heading background-title">
-						ML Engineering Associate Manager at Accenture.
-					</h3>
-					<p class="background-lead">Leading teams that build production LLM applications.</p>
+			<section aria-labelledby="experience-title" class="ds-section" id="experience">
+				<div class="ds-section__rail space-y-4">
+					<h2 class="ds-section__heading" id="experience-title">Background</h2>
 				</div>
 
-				<dl class="background-facts">
-					<div>
-						<dt>Before</dt>
-						<dd>
-							Two years at Serviceware, where I shipped intent recognition, semantic search, and a
-							production LLM app in 2023.
-						</dd>
+				<article class="background-panel ds-surface" data-mode="dark">
+					<div class="background-intro">
+						<h3 class="ds-heading background-title">
+							ML Engineering Associate Manager at Accenture.
+						</h3>
+						<p class="background-lead">Leading teams that build production LLM applications.</p>
 					</div>
-					<div>
-						<dt>Studied</dt>
-						<dd>
-							Business Informatics at TU Darmstadt, with a thesis on open-source MLOps, and a year
-							of Software Engineering at Tongji University in Shanghai.
-						</dd>
-					</div>
-				</dl>
-			</article>
-		</section>
 
-		<section
-			aria-labelledby="contact-title"
-			class="ds-section contact-panel ds-surface"
-			data-mode="signal"
-			id="contact"
-		>
-			<div class="ds-section__rail space-y-4">
-				<h2 class="ds-section__heading" id="contact-title">Reach me</h2>
-			</div>
+					<dl class="background-facts">
+						<div>
+							<dt>Before</dt>
+							<dd>
+								Two years at Serviceware, where I shipped intent recognition, semantic search, and a
+								production LLM app in 2023.
+							</dd>
+						</div>
+						<div>
+							<dt>Studied</dt>
+							<dd>
+								Business Informatics at TU Darmstadt, with a thesis on open-source MLOps, and a year
+								of Software Engineering at Tongji University in Shanghai.
+							</dd>
+						</div>
+					</dl>
+				</article>
+			</section>
 
-			<address class="not-italic">
-				<ul class="contact-links" role="list">
-					<li>
+			<section
+				aria-labelledby="contact-title"
+				class="ds-section contact-panel ds-surface"
+				data-mode="signal"
+				id="contact"
+			>
+				<div class="ds-section__rail space-y-4">
+					<h2 class="ds-section__heading" id="contact-title">Reach me</h2>
+				</div>
+
+				<address class="not-italic">
+					<ul class="contact-links" role="list">
+						<!-- Decrypting needs JavaScript: hidden without it, dropped if it fails. -->
 						<EmailObfuscator
 							encryptedData={obfuscatedEmail}
 							fallbackHref="#contact"
@@ -539,59 +576,62 @@
 							loadingText={emailChannel.loadingText}
 						>
 							{#snippet children(state)}
+								{#if !state.failed}
+									<li class="contact-links__email">
+										<!-- eslint-disable svelte/no-navigation-without-resolve -->
+										<a
+											aria-label={state.ariaLabel}
+											class="contact-link"
+											data-channel={emailChannel.id}
+											href={state.href}
+										>
+											<span aria-hidden="true" class="contact-link__icon">
+												<emailChannel.icon class="contact-link__glyph" />
+											</span>
+
+											<span class="contact-link__label">{emailChannel.label}</span>
+											<span class="contact-link__value">{state.text}</span>
+
+											<span aria-hidden="true" class="contact-link__arrow">
+												<ArrowUpRight />
+											</span>
+										</a>
+										<!-- eslint-enable svelte/no-navigation-without-resolve -->
+									</li>
+								{/if}
+							{/snippet}
+						</EmailObfuscator>
+
+						{#each channels as channel (channel.id)}
+							<li>
 								<!-- eslint-disable svelte/no-navigation-without-resolve -->
 								<a
-									aria-label={state.ariaLabel}
-									aria-busy={!state.ready}
+									aria-label={`${channel.label}: ${channel.value}`}
 									class="contact-link"
-									data-channel={emailChannel.id}
-									href={state.href}
+									data-channel={channel.id}
+									href={channel.href}
+									rel="me"
 								>
 									<span aria-hidden="true" class="contact-link__icon">
-										<emailChannel.icon class="contact-link__glyph" />
+										<channel.icon class="contact-link__glyph" />
 									</span>
 
-									<span class="contact-link__label">{emailChannel.label}</span>
-									<span aria-live="polite" class="contact-link__value">{state.text}</span>
+									<span class="contact-link__label">{channel.label}</span>
+									<span class="contact-link__value">{channel.value}</span>
 
 									<span aria-hidden="true" class="contact-link__arrow">
 										<ArrowUpRight />
 									</span>
 								</a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
-							{/snippet}
-						</EmailObfuscator>
-					</li>
-
-					{#each channels as channel (channel.id)}
-						<li>
-							<!-- eslint-disable svelte/no-navigation-without-resolve -->
-							<a
-								aria-label={`${channel.label}: ${channel.value}`}
-								class="contact-link"
-								data-channel={channel.id}
-								href={channel.href}
-								rel="me"
-							>
-								<span aria-hidden="true" class="contact-link__icon">
-									<channel.icon class="contact-link__glyph" />
-								</span>
-
-								<span class="contact-link__label">{channel.label}</span>
-								<span class="contact-link__value">{channel.value}</span>
-
-								<span aria-hidden="true" class="contact-link__arrow">
-									<ArrowUpRight />
-								</span>
-							</a>
-							<!-- eslint-enable svelte/no-navigation-without-resolve -->
-						</li>
-					{/each}
-				</ul>
-			</address>
-		</section>
+							</li>
+						{/each}
+					</ul>
+				</address>
+			</section>
+		</main>
 	</div>
-</main>
+</div>
 
 <style>
 	.home-masthead {
@@ -609,10 +649,10 @@
 	.home-masthead__nav {
 		grid-area: nav;
 	}
-	:global(.home-masthead__theme) {
+	.home-masthead :global(.home-masthead__theme) {
 		grid-area: theme;
 	}
-	.home-masthead + .home-hero {
+	.home-masthead + .home-main {
 		margin-top: calc(var(--section-gap) * -0.5);
 	}
 	.hero-nav {
@@ -650,6 +690,10 @@
 		gap: var(--space-lg);
 		min-width: 0;
 	}
+	.hero-intro {
+		display: grid;
+		gap: var(--space-sm);
+	}
 	.hero-name {
 		font-size: var(--text-hero);
 		font-weight: var(--weight-display);
@@ -657,11 +701,13 @@
 		line-height: var(--leading-display);
 		text-transform: uppercase;
 		max-width: 14ch;
+		overflow-wrap: break-word;
 	}
 	.hero-thesis {
 		font-size: var(--text-hero-thesis);
 		line-height: 1.2;
 		max-width: 30ch;
+		text-wrap: balance;
 	}
 	.hero-support {
 		display: grid;
@@ -669,6 +715,9 @@
 		font-size: var(--text-body);
 		line-height: 1.7;
 		max-width: var(--measure-prose);
+	}
+	.hero-support > p {
+		text-wrap: balance;
 	}
 	.hero-learnings {
 		display: grid;
@@ -679,11 +728,8 @@
 		display: grid;
 		gap: var(--space-3xs);
 	}
-	.hero-learnings dt {
-		color: var(--color-muted);
-	}
 	.hero-learnings dd {
-		line-height: 1.6;
+		line-height: 1.65;
 		margin: 0;
 		text-wrap: pretty;
 	}
@@ -696,6 +742,7 @@
 		font-weight: var(--weight-label);
 		line-height: 1.5;
 		max-width: var(--measure-prose);
+		text-wrap: balance;
 	}
 	.hero-actions {
 		display: grid;
@@ -710,6 +757,14 @@
 	}
 	.hero-actions__label {
 		gap: var(--space-xs);
+	}
+	/* The signal fill barely shifts on hover, so the arrow nudges toward its target instead,
+	   as the inline-link arrow does. */
+	.hero-actions .ds-button__icon {
+		transition: transform var(--motion-base) var(--motion-ease);
+	}
+	.hero-actions .ds-button:hover .ds-button__icon {
+		transform: translate(var(--space-3xs), calc(var(--space-3xs) * -1));
 	}
 	/* Narrow: a small framed photo with the latest launch beside it. Desktop: one signal card
 	   with the launch as its caption. */
@@ -746,9 +801,17 @@
 		gap: 0 var(--space-sm);
 	}
 	.hero-latest a {
+		position: relative;
 		text-decoration-line: underline;
 		text-decoration-thickness: 0.08em;
 		text-underline-offset: 0.24em;
+	}
+	/* Extends the hit area of the one-line link to about 44px without moving the layout or
+	   widening the focus ring. */
+	.hero-latest a::after {
+		content: '';
+		inset: calc(-1 * var(--space-xs)) 0;
+		position: absolute;
 	}
 	.hero-latest a:focus-visible {
 		outline: var(--focus-ring-width) solid var(--outline-focus);
@@ -765,30 +828,37 @@
 		font-size: var(--text-meta);
 		overflow-wrap: anywhere;
 	}
-	:global(.project-card) {
+	.project-grid :global(.project-card) {
 		height: 100%;
 	}
 	/* Pin the dates to the foot of the body, on fixed columns, so they line up across a row
 	   however long each description runs. */
-	:global(.project-card .ds-card__body) {
+	.project-grid :global(.project-card .ds-card__body) {
 		display: flex;
 		flex-direction: column;
 	}
 	.project-dates {
 		display: grid;
 		gap: var(--space-xs) var(--space-md);
-		grid-template-columns: repeat(2, 8rem);
+		grid-template-columns: repeat(2, minmax(0, 8rem));
 		margin-top: auto;
 		padding-top: var(--space-md);
 	}
 	.project-dates dt,
 	.hero-learnings dt,
-	.hero-latest dt {
+	.hero-latest dt,
+	.background-facts dt {
 		font-size: var(--text-micro);
 		font-weight: var(--weight-label);
-		letter-spacing: 0.08em;
+		letter-spacing: var(--tracking-label);
 		line-height: 1.5;
 		text-transform: uppercase;
+	}
+	.hero-learnings dt {
+		color: var(--color-muted);
+	}
+	.background-facts dt {
+		color: var(--panel-emphasis);
 	}
 	.project-dates dd,
 	.hero-latest dd {
@@ -799,6 +869,15 @@
 		line-height: 1.5;
 		margin: 0;
 	}
+	.writing-body {
+		display: grid;
+		gap: var(--space-md);
+	}
+	/* Home rows are a short list under a section heading, so their titles step down a size;
+	   the archive keeps the larger title. */
+	.writing-list :global(.writing-link .writing-link__title) {
+		font-size: var(--text-title-sm);
+	}
 	.writing-controls {
 		align-items: center;
 		display: flex;
@@ -806,18 +885,31 @@
 		justify-content: space-between;
 		gap: var(--space-sm);
 	}
+	.writing-summary {
+		align-items: center;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--space-md);
+	}
 	.writing-count {
 		color: var(--color-muted);
 		font-size: var(--text-meta);
 		line-height: 1.5;
 	}
-	:global(.writing-toggle) {
+	/* Collapsing scrolls the toggle back into view; the margin keeps its focus ring and the
+	   last row above it on screen. */
+	.writing-controls :global(.writing-toggle) {
 		min-width: 12rem;
+		scroll-margin-block: var(--space-xl);
+	}
+	/* Without JavaScript the toggle cannot work; the archive link stays as the way to the rest. */
+	:global(:root:not([data-theme])) .writing-controls :global(.writing-toggle) {
+		display: none;
 	}
 	.background-panel {
 		display: grid;
 		gap: var(--space-xl);
-		padding: clamp(var(--space-md), 4vw, var(--space-xl));
+		padding: var(--page-gutter);
 	}
 	.background-intro {
 		display: grid;
@@ -837,31 +929,30 @@
 		gap: var(--space-lg) var(--space-xl);
 		margin: 0;
 	}
-	.background-facts dt {
-		color: var(--panel-emphasis);
-		font-size: var(--text-micro);
-		font-weight: var(--weight-label);
-		letter-spacing: 0.08em;
-		line-height: 1.5;
-		text-transform: uppercase;
-	}
 	.background-facts dd {
 		font-size: var(--text-body);
 		line-height: 1.7;
 		margin: var(--space-2xs) 0 0;
 		max-width: var(--measure-prose);
+		text-wrap: pretty;
 	}
 	.contact-panel {
 		padding: var(--space-lg) var(--page-gutter);
 		margin-inline: calc(-1 * var(--page-gutter));
 	}
+	/* With the heading above the list, the rows sit closer together than the heading sits
+	   to the list, so the heading reads as the label of the group. */
 	.contact-links {
 		display: grid;
-		gap: var(--space-sm) var(--space-md);
+		gap: 0 var(--space-md);
 		list-style: none;
 		/* Hang the link padding outside the column so the icons align with the heading. */
 		margin: 0 calc(-1 * var(--space-sm));
 		padding: 0;
+	}
+	/* The address needs JavaScript to decrypt, so its entry only shows when it can work. */
+	:global(:root:not([data-theme])) .contact-links__email {
+		display: none;
 	}
 	/* Icon and arrow share the label's row, so both centre on the label line; the handle
 	   sits beneath the label. */
@@ -874,7 +965,6 @@
 			'icon label arrow'
 			'. value .';
 		grid-template-columns: var(--space-md) minmax(0, 1fr) auto;
-		min-height: 6rem;
 		padding: var(--space-sm);
 		row-gap: var(--space-3xs);
 		text-decoration: none;
@@ -896,7 +986,7 @@
 		display: inline-flex;
 		grid-area: icon;
 	}
-	:global(.contact-link__glyph) {
+	.contact-link :global(.contact-link__glyph) {
 		width: var(--space-md);
 		height: var(--space-md);
 	}
@@ -920,6 +1010,14 @@
 	.contact-link__arrow :global(svg) {
 		width: 1.25rem;
 		height: 1.25rem;
+	}
+	/* Narrow phones: the four links fit one row with smaller gaps, spread to the masthead's
+	   edges. */
+	@media (max-width: 399.98px) {
+		.hero-nav {
+			column-gap: var(--space-xs);
+			justify-content: space-between;
+		}
 	}
 	@media (min-width: 640px) {
 		.hero-actions {
@@ -954,19 +1052,29 @@
 		.background-facts {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
+		/* The copy keeps the left column; the portrait card and the follow block share the
+		   right one, so the follow buttons sit under the card within the first screen. */
 		.home-hero {
-			grid-template-columns: minmax(0, 1fr) 19rem;
 			align-items: start;
-			gap: var(--space-xl);
+			column-gap: var(--space-xl);
+			grid-template-areas:
+				'copy portrait'
+				'copy follow';
+			grid-template-columns: minmax(0, 1fr) 19rem;
+			grid-template-rows: auto 1fr;
+			row-gap: var(--space-md);
+		}
+		.hero-copy {
+			grid-area: copy;
 		}
 		/* The card is a signal surface in both themes, so its text and focus ring pin to ink. */
 		.portrait-shell {
 			background: var(--color-signal);
 			gap: var(--space-sm);
+			grid-area: portrait;
 			grid-template-columns: minmax(0, 1fr);
 			/* Drop the card to the cap height of the name beside it. */
 			margin-top: calc(var(--text-hero) * 0.165);
-			order: 2;
 			padding: var(--space-sm);
 		}
 		.portrait-frame {
@@ -979,11 +1087,33 @@
 		.hero-latest a:focus-visible {
 			outline-color: var(--color-ink);
 		}
+		.hero-follow {
+			gap: var(--space-2xs);
+			grid-area: follow;
+		}
+		.hero-actions {
+			display: grid;
+			gap: var(--space-xs);
+		}
+		.hero-actions .ds-button {
+			min-width: 0;
+		}
+		/* The heading sits beside the list here, so the link padding hangs above the column
+		   too and the first labels line up with the heading. */
+		.contact-links {
+			margin-top: calc(-1 * var(--space-sm));
+			row-gap: var(--space-sm);
+		}
+		.contact-link {
+			min-height: 6rem;
+		}
 	}
-	@media (min-width: 1280px) {
+	/* The larger card needs a taller screen to keep the primary follow button above the fold;
+	   shorter laptop screens keep the 1024px card. */
+	@media (min-width: 1280px) and (min-height: 721px) {
 		.home-hero {
 			grid-template-columns: minmax(0, 1fr) 23rem;
-			gap: var(--space-2xl);
+			column-gap: var(--space-2xl);
 		}
 		.portrait-shell {
 			gap: var(--space-md);
@@ -991,8 +1121,12 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.contact-link {
+		.contact-link,
+		.hero-actions .ds-button__icon {
 			transition-duration: 0.01ms;
+		}
+		.hero-actions .ds-button:hover .ds-button__icon {
+			transform: none;
 		}
 	}
 </style>

@@ -77,67 +77,73 @@
 	<svelte:element this={'script'} type="application/ld+json">{structuredData}</svelte:element>
 </svelte:head>
 
-<main class="ds-page" id="main-content" tabindex="-1">
-	<div class="ds-page-frame ds-page-stack">
-		<header class="blog-index-hero ds-surface" data-mode="signal">
+<div class="ds-page">
+	<div class="ds-page-frame blog-index-frame">
+		<header class="blog-index-bar ds-surface" data-mode="signal">
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 			<a class="ds-inline-link" href="/">
-				<span aria-hidden="true" class="blog-index-hero__back-icon">
+				<span aria-hidden="true" class="blog-index-bar__back-icon">
 					<ArrowLeft class="size-4" />
 				</span>
 				Back home
 			</a>
-			<ThemeToggle class="blog-index-hero__theme" />
-
-			<div class="blog-index-hero__body">
-				<p class="ds-eyebrow">Writing Archive</p>
-				<h1 class="blog-index-title">Blog</h1>
-				<p class="blog-index-intro">
-					Notes on production AI systems, agent design, prompt optimization, and the machine
-					learning plumbing that decides whether ideas survive contact with real users.
-				</p>
-			</div>
+			<ThemeToggle class="blog-index-bar__theme" />
 		</header>
 
-		<section aria-labelledby="archive-title" class="ds-section">
-			<div class="ds-section__rail space-y-4">
-				<h2 class="ds-section__heading" id="archive-title">Archive</h2>
-				<p class="ds-section__copy">{data.posts.length} pieces, newest first.</p>
-			</div>
+		<main class="blog-index-main ds-page-stack" id="main-content" tabindex="-1">
+			<header class="blog-index-hero ds-surface" data-mode="signal">
+				<div class="blog-index-hero__body">
+					<p class="ds-eyebrow">Writing Archive</p>
+					<h1 class="blog-index-title">Blog</h1>
+					<p class="blog-index-intro">
+						Notes on production AI systems, agent design, prompt optimization, and the machine
+						learning plumbing that decides whether ideas survive contact with real users.
+					</p>
+				</div>
+			</header>
 
-			<EditorialList items={data.posts}>
-				{#snippet row(post)}<WritingLink {post} />{/snippet}
-			</EditorialList>
-		</section>
+			<section aria-labelledby="archive-title" class="ds-section">
+				<div class="ds-section__rail space-y-4">
+					<h2 class="ds-section__heading" id="archive-title">Archive</h2>
+					<p class="ds-section__copy">{data.posts.length} pieces, newest first.</p>
+				</div>
+
+				<EditorialList items={data.posts}>
+					{#snippet row(post)}<WritingLink {post} />{/snippet}
+				</EditorialList>
+			</section>
+		</main>
 	</div>
-</main>
+</div>
 
 <style>
+	/* The back link and theme toggle form the banner; the title and intro open <main>, so the
+	   skip link lands on them. Both halves share one signal panel: below 1024px the banner is
+	   its first row; from 1024px it overlays the panel's top row on the same columns. */
+	.blog-index-bar,
 	.blog-index-hero {
-		align-items: start;
-		display: grid;
-		gap: var(--space-lg) var(--space-md);
-		grid-template-areas:
-			'back theme'
-			'body body';
-		grid-template-columns: minmax(0, 1fr) auto;
 		margin-inline: calc(-1 * var(--page-gutter));
-		padding: var(--space-lg) var(--page-gutter) var(--space-xl);
+		padding-inline: var(--page-gutter);
 	}
-	.blog-index-hero .ds-inline-link {
-		grid-area: back;
+	.blog-index-bar {
+		align-items: start;
+		column-gap: var(--space-md);
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		padding-block: var(--space-lg);
+	}
+	.blog-index-bar .ds-inline-link {
 		justify-self: start;
 	}
-	:global(.blog-index-hero__theme) {
-		grid-area: theme;
-	}
-	.blog-index-hero__back-icon {
+	.blog-index-bar__back-icon {
 		display: inline-flex;
+	}
+	.blog-index-hero {
+		padding-bottom: var(--space-xl);
 	}
 	.blog-index-hero__body {
 		display: grid;
 		gap: var(--space-md);
-		grid-area: body;
 	}
 	.blog-index-title {
 		font-size: var(--text-display);
@@ -149,14 +155,51 @@
 		max-width: var(--measure-prose);
 	}
 	@media (min-width: 1024px) {
+		.blog-index-frame {
+			column-gap: var(--layout-gap);
+			display: grid;
+			grid-template-columns: var(--layout-rail) minmax(0, 1fr) auto;
+		}
+		.blog-index-bar,
+		.blog-index-main {
+			grid-row: 1;
+		}
+		.blog-index-bar,
+		.blog-index-main,
 		.blog-index-hero {
 			column-gap: var(--layout-gap);
-			grid-template-areas: 'back body theme';
-			grid-template-columns: var(--layout-rail) minmax(0, 1fr) auto;
+			grid-column: 1 / -1;
+			grid-template-columns: subgrid;
+		}
+		.blog-index-main > * {
+			grid-column: 1 / -1;
+		}
+		/* Painted above the panel but transparent, to the pointer too, except for its own
+		   controls. */
+		.blog-index-bar {
+			align-self: start;
+			background: none;
+			padding-block: var(--space-xl) 0;
+			pointer-events: none;
+			position: relative;
+			z-index: 1;
+		}
+		.blog-index-bar > :global(*) {
+			pointer-events: auto;
+		}
+		.blog-index-bar .ds-inline-link {
+			grid-column: 1;
+		}
+		.blog-index-bar :global(.blog-index-bar__theme) {
+			grid-column: 3;
+		}
+		.blog-index-hero {
+			display: grid;
 			padding-block: var(--space-xl);
 		}
 		/* Centre the eyebrow on the 44px back link and theme control. */
 		.blog-index-hero__body {
+			grid-column: 2;
 			padding-top: var(--space-xs);
 		}
 	}

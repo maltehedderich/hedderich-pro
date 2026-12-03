@@ -41,6 +41,12 @@ body {
 	transform: translateY(0);
 }
 
+/* The skip link focuses <main> only to set where the next Tab starts. <main> is not a
+   control, so it draws no ring. */
+#main-content:focus {
+	outline: none;
+}
+
 /* .skip-link is unlayered, so its reduced-motion override has to be unlayered too. */
 @media (prefers-reduced-motion: reduce) {
 	.skip-link {
@@ -192,7 +198,7 @@ body {
 	.ds-eyebrow {
 		@apply inline-flex items-center gap-2 text-(length:--text-micro) font-semibold uppercase;
 		color: var(--panel-muted, var(--color-muted));
-		letter-spacing: 0.08em;
+		letter-spacing: var(--tracking-label);
 	}
 
 	.ds-eyebrow__icon {
@@ -337,7 +343,7 @@ body {
 	}
 
 	.ds-card__title {
-		font-size: var(--text-title);
+		font-size: var(--text-title-sm);
 		margin-top: var(--space-sm);
 		overflow-wrap: anywhere;
 	}
@@ -352,6 +358,7 @@ body {
 		font-size: var(--text-body);
 		line-height: 1.65;
 		margin-top: var(--space-sm);
+		text-wrap: pretty;
 	}
 
 	.ds-card__body > * + * {
@@ -439,6 +446,16 @@ body {
 
 	.ds-editorial-list-item:has(> a:active) {
 		background: var(--surface-container-highest);
+	}
+
+	/* The chip shares the row's hover fill, so it steps one surface away from the row in
+	   each state and stays visible. */
+	.ds-editorial-list-item:has(> a:hover) .ds-chip {
+		background: var(--surface-container-highest);
+	}
+
+	.ds-editorial-list-item:has(> a:active) .ds-chip {
+		background: var(--surface-container-high);
 	}
 
 	/* The row link focuses the complete editorial item. */
@@ -551,6 +568,15 @@ body {
 		.ds-button[data-variant='secondary']:not(:disabled):active,
 		.ds-button[data-variant='tertiary']:not(:disabled):active {
 			transform: none;
+		}
+	}
+
+	/* Forced colours drop the surface fills, so filled controls and rows keep an outline. */
+	@media (forced-colors: active) {
+		.ds-button,
+		.ds-card,
+		.ds-editorial-list-item {
+			border: 1px solid CanvasText;
 		}
 	}
 }

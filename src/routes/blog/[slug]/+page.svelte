@@ -177,96 +177,98 @@
 	<svelte:element this={'script'} type="application/ld+json">{post.structuredData}</svelte:element>
 </svelte:head>
 
-<main class="ds-page" id="main-content" tabindex="-1">
-	<article class="ds-page-frame ds-page-stack">
-		<header class="blog-post-hero">
+<div class="ds-page">
+	<div class="ds-page-frame blog-post-frame">
+		<header class="blog-post-bar">
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 			<a class="ds-inline-link" href="/blog/">
-				<span aria-hidden="true" class="blog-post-hero__back-icon">
+				<span aria-hidden="true" class="blog-post-bar__back-icon">
 					<ArrowLeft class="size-4" />
 				</span>
 				Back to archive
 			</a>
-			<ThemeToggle class="blog-post-hero__theme" />
-
-			<div class="blog-post-hero__body">
-				<PostMeta {post} />
-
-				<div class="space-y-6">
-					<h1 class="blog-post-title">{post.title}</h1>
-					<p class="blog-post-deck">{post.summary}</p>
-					<p class="blog-post-byline">By {post.frontmatter.author}</p>
-				</div>
-			</div>
+			<ThemeToggle class="blog-post-bar__theme" />
 		</header>
 
-		<div class="blog-post-layout">
-			<div class="blog-content" {@attach copyCode}>
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-				{@html post.contentHtml}
-			</div>
+		<main class="blog-post-main" id="main-content" tabindex="-1">
+			<article class="blog-post-article ds-page-stack">
+				<header class="blog-post-hero">
+					<div class="blog-post-hero__body">
+						<PostMeta {post} />
 
-			<nav aria-label="Article navigation" class="blog-post-nav">
-				<a class="blog-post-nav__home" href={resolve('/' as Pathname)}>
-					<House aria-hidden="true" class="size-4" />
-					<span>Home</span>
-				</a>
+						<div class="space-y-6">
+							<h1 class="blog-post-title">{post.title}</h1>
+							<p class="blog-post-deck">{post.summary}</p>
+							<p class="blog-post-byline">By {post.frontmatter.author}</p>
+						</div>
+					</div>
+				</header>
 
-				<div class="blog-post-nav__grid">
-					{#if newerPost}
-						<a
-							aria-label={`Read newer article: ${newerPost.title}`}
-							class="blog-post-nav__link"
-							href={resolve(newerPost.href as Pathname)}
-						>
-							<span class="blog-post-nav__label">
-								<ArrowLeft aria-hidden="true" class="size-4" />
-								Newer
-							</span>
-							<span class="blog-post-nav__title">{newerPost.title}</span>
+				<div class="blog-post-layout">
+					<div class="blog-content" {@attach copyCode}>
+						<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+						{@html post.contentHtml}
+					</div>
+
+					<nav aria-label="Article navigation" class="blog-post-nav">
+						<a class="blog-post-nav__home" href={resolve('/' as Pathname)}>
+							<House aria-hidden="true" class="size-4" />
+							<span>Home</span>
 						</a>
-					{/if}
 
-					{#if olderPost}
-						<a
-							aria-label={`Read older article: ${olderPost.title}`}
-							class="blog-post-nav__link"
-							href={resolve(olderPost.href as Pathname)}
-						>
-							<span class="blog-post-nav__label">
-								Older
-								<ArrowRight aria-hidden="true" class="size-4" />
-							</span>
-							<span class="blog-post-nav__title">{olderPost.title}</span>
-						</a>
-					{/if}
+						<div class="blog-post-nav__grid">
+							{#if newerPost}
+								<a
+									aria-label={`Read newer article: ${newerPost.title}`}
+									class="blog-post-nav__link"
+									href={resolve(newerPost.href as Pathname)}
+								>
+									<span class="blog-post-nav__label">
+										<ArrowLeft aria-hidden="true" class="size-4" />
+										Newer
+									</span>
+									<span class="blog-post-nav__title">{newerPost.title}</span>
+								</a>
+							{/if}
+
+							{#if olderPost}
+								<a
+									aria-label={`Read older article: ${olderPost.title}`}
+									class="blog-post-nav__link"
+									href={resolve(olderPost.href as Pathname)}
+								>
+									<span class="blog-post-nav__label">
+										Older
+										<ArrowRight aria-hidden="true" class="size-4" />
+									</span>
+									<span class="blog-post-nav__title">{olderPost.title}</span>
+								</a>
+							{/if}
+						</div>
+					</nav>
 				</div>
-			</nav>
-		</div>
-	</article>
-</main>
+			</article>
+		</main>
+	</div>
+</div>
 
 <style>
-	.blog-post-hero {
+	/* The back link and theme toggle form the banner; the article, from its metadata and
+	   title on, sits in <main>, so the skip link lands on it. From 1024px the banner overlays
+	   the article header's row on the same columns. */
+	.blog-post-bar {
 		align-items: start;
+		column-gap: var(--space-md);
 		display: grid;
-		gap: var(--layout-gap) var(--space-md);
-		grid-template-areas:
-			'back theme'
-			'body body';
 		grid-template-columns: minmax(0, 1fr) auto;
+		padding-bottom: var(--layout-gap);
 	}
 
-	.blog-post-hero .ds-inline-link {
-		grid-area: back;
+	.blog-post-bar .ds-inline-link {
 		justify-self: start;
 	}
 
-	:global(.blog-post-hero__theme) {
-		grid-area: theme;
-	}
-
-	.blog-post-hero__back-icon {
+	.blog-post-bar__back-icon {
 		align-items: center;
 		color: currentColor;
 		display: inline-flex;
@@ -277,7 +279,6 @@
 	.blog-post-hero__body {
 		display: grid;
 		gap: var(--space-lg);
-		grid-area: body;
 		max-width: 58rem;
 	}
 
@@ -799,11 +800,59 @@
 	}
 
 	@media (min-width: 1024px) {
-		.blog-post-hero {
-			grid-template-areas: 'back body theme';
-			grid-template-columns: var(--layout-rail) minmax(0, 1fr) auto;
+		.blog-post-frame {
 			column-gap: var(--layout-gap);
+			display: grid;
+			grid-template-columns: var(--layout-rail) minmax(0, 1fr) auto;
+		}
+
+		.blog-post-bar,
+		.blog-post-main {
+			grid-row: 1;
+		}
+
+		.blog-post-bar,
+		.blog-post-main,
+		.blog-post-article,
+		.blog-post-hero {
+			column-gap: var(--layout-gap);
+			display: grid;
+			grid-column: 1 / -1;
+			grid-template-columns: subgrid;
+		}
+
+		.blog-post-article > * {
+			grid-column: 1 / -1;
+		}
+
+		/* Painted above the article header but transparent, to the pointer too, except for
+		   its own controls. */
+		.blog-post-bar {
+			align-self: start;
+			padding-block: var(--space-sm) 0;
+			pointer-events: none;
+			position: relative;
+			z-index: 1;
+		}
+
+		.blog-post-bar > :global(*) {
+			pointer-events: auto;
+		}
+
+		.blog-post-bar .ds-inline-link {
+			grid-column: 1;
+		}
+
+		.blog-post-bar :global(.blog-post-bar__theme) {
+			grid-column: 3;
+		}
+
+		.blog-post-hero {
 			padding-top: var(--space-sm);
+		}
+
+		.blog-post-hero__body {
+			grid-column: 2;
 		}
 
 		.blog-post-layout {
