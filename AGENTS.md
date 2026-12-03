@@ -3,7 +3,7 @@
 ## Project Goal
 
 - Build and maintain this site as a fully static SvelteKit web app.
-- Treat Cloudflare Pages, deployed through GitHub integration, as the target platform.
+- Treat Cloudflare Pages as the target platform. GitHub Actions builds the site and deploys `build/` with `mise run deploy` (Wrangler Direct Upload); Cloudflare runs no build of its own.
 - Keep routes prerenderable and asset-based by default.
 - Do not introduce server-only features such as `+server.ts`, form actions that require a runtime, session/auth backends, or other SSR-dependent behavior unless the user explicitly asks for them.
 

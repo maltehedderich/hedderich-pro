@@ -40,7 +40,7 @@ Two facts together are hard to copy. By day he leads teams that build production
 
 ## Capabilities and Constraints
 
-- Fully static SvelteKit (`adapter-static`), deployed to Cloudflare Pages through GitHub integration. Every route prerenders. Build-time endpoints generate the share images and the sitemap. No server runtime, form actions, auth or sessions unless explicitly requested.
+- Fully static SvelteKit (`adapter-static`), deployed to Cloudflare Pages from GitHub Actions with Wrangler. Every route prerenders. Build-time endpoints generate the share images and the sitemap. No server runtime, form actions, auth or sessions unless explicitly requested.
 - Stack: TypeScript, Svelte 5 (runes), Tailwind CSS v4, mdsvex and bun, with tasks run through mise.
 - Routes: home (`/`), the blog index (`/blog/`), posts (`/blog/[slug]/`), an error page, a standalone 404, build-time share cards (`/og/…`) and `sitemap.xml`.
 - The email address is encrypted in the page and decrypted in the browser. Without JavaScript, the email entry hides and the writing list's expand toggle hides; the archive link remains.

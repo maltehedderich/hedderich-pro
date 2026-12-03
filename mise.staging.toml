@@ -1,3 +1,0 @@
-# Cloudflare Pages preview builds.
-[env]
-DEPLOY_ENV = "staging"

@@ -11,6 +11,9 @@ node = "26.13"
 [env]
 DEPLOY_ENV = false
 
+[task_templates.deployed]
+env = { DEPLOY_ENV = { required = "Select an environment: mise -E production run <task>" } }
+
 [tasks.setup]
 description = "Install locked dependencies and generate SvelteKit types"
 run = ["bun install --frozen-lockfile", "bun run svelte-kit sync"]
@@ -26,6 +29,14 @@ run = "bun run vite build"
 [tasks.preview]
 description = "Preview the built static site locally"
 run = "bun run vite preview"
+
+[tasks.deploy]
+description = "Build the site and upload it to Cloudflare Pages production"
+extends = "deployed"
+depends = ["build"]
+confirm = "Deploy build/ to Cloudflare Pages {{ env.DEPLOY_ENV }}?"
+# main is the Pages production branch, so this upload goes live on the production domain.
+run = "bun run wrangler pages deploy build --project-name hedderich-pro --branch main"
 
 [tasks.typecheck]
 description = "Check Svelte and TypeScript types"

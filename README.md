@@ -33,6 +33,7 @@ Use `mise tasks ls` to list commands.
 | `mise run format`                         | Format project files                              |
 | `mise run build`                          | Generate the static site in `build/`              |
 | `mise run preview`                        | Serve the existing build locally                  |
+| `mise -E production run deploy`           | Build and upload to production                    |
 | `mise run email:generate you@example.com` | Generate an obfuscated email payload              |
 | `mise run icons:generate`                 | Regenerate favicons and app icons                 |
 
@@ -43,14 +44,14 @@ mise run check
 mise run build
 ```
 
-GitHub Actions runs setup, checks, and the static build for pull requests and pushes to `main`.
+GitHub Actions runs setup, checks, and the static build for pull requests and pushes to `main`, then deploys them (see [Deployment](#deployment)).
 
 Personal non-secret overrides belong in the ignored `mise.local.toml` or `mise.<environment>.local.toml`. No build-time app variables or secrets are required. The email obfuscation key is public client configuration, not a deployment secret.
 
 ## Deployment
 
-This repo targets fully static deployment on Cloudflare Pages through GitHub integration.
+The site deploys as static files to Cloudflare Pages. On every push to `main`, GitHub Actions builds it and uploads `build/` with Wrangler once the checks pass. Pull requests are checked but not deployed.
 
-Pages production builds select `mise.production.toml`; preview builds select `mise.staging.toml`. Local tasks need no environment selection. There is no separate deployed development environment.
+Production is the only deployed environment, selected with `mise.production.toml`. Local tasks need no environment selection.
 
-See [docs/cloudflare-pages.md](docs/cloudflare-pages.md) for the dashboard settings and mise build command.
+See [docs/cloudflare-pages.md](docs/cloudflare-pages.md) for the Cloudflare and GitHub setup and for deploying from a laptop.

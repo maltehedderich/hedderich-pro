@@ -31,7 +31,8 @@
 		"typescript-eslint": "^8.58.1",
 		"unplugin-icons": "^23.0.1",
 		"vite": "^8.0.7",
-		"vitest": "^4.1.6"
+		"vitest": "^4.1.6",
+		"wrangler": "^4.170.0"
 	},
 	"dependencies": {
 		"highlight.js": "^11.11.1",

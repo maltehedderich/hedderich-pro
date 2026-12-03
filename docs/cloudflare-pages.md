@@ -1,48 +1,48 @@
 # Deploy to Cloudflare Pages
 
-This site produces static files in `build/` with `@sveltejs/adapter-static`. Cloudflare Pages deploys them through its GitHub integration. No app secrets or build-time app variables are required.
+This site produces static files in `build/` with `@sveltejs/adapter-static`. GitHub Actions builds them and uploads them to the Cloudflare Pages project `hedderich-pro` with `wrangler pages deploy`. Cloudflare runs no build of its own.
 
-## Dashboard settings
+## How deployments run
 
-Create a **Pages** project connected to this repository. Use these settings for production and preview builds:
+On every push to `main`, the `deploy` job in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) starts after `check` passes and runs `mise run deploy` with `MISE_ENV=production`. The task builds the site, then uploads `build/` to the Pages branch `main`, which Pages serves on the production domain. Pull requests run `check` only.
 
-| Setting                   | Value           |
-| ------------------------- | --------------- |
-| Production branch         | `main`          |
-| Build image               | v3              |
-| Root directory            | Repository root |
-| Build output directory    | `build`         |
-| `SKIP_DEPENDENCY_INSTALL` | `1`             |
-| `MISE_ENV` in Production  | `production`    |
-| `MISE_ENV` in Preview     | `staging`       |
+Each deployment also gets its own `<hash>.<project>.pages.dev` URL, printed at the end of the deploy step's log.
 
-Set the build command to this single line:
+## One-time setup
 
-```sh
-curl -fsSL https://mise.run -o /tmp/install-mise.sh && sh /tmp/install-mise.sh && export PATH="$HOME/.local/bin:$PATH" && mise trust && mise install --locked && mise run setup && mise run build
-```
+### Cloudflare
 
-The command installs mise using its [official installer](https://mise.jdx.dev/installing-mise.html), installs tools from `mise.lock`, then runs the same setup and build tasks used locally. Cloudflare supports [skipping automatic dependency installation](https://developers.cloudflare.com/pages/configuration/build-image/#skip-dependency-install), so `setup` owns dependency installation.
+The project was created with Git integration, and Cloudflare does not convert Git-integrated projects to Direct Upload. Turn off its automatic builds instead, so only Wrangler deploys:
 
-Remove any dashboard `BUN_VERSION` or `NODE_VERSION` overrides. Tool versions come from `mise.toml` and `mise.lock`. `MISE_ENV` loads the production or staging config for the build; keep it scoped to the Pages environment rather than exporting it in a local shell profile.
+1. Open **Workers & Pages**, select `hedderich-pro`, then **Settings** > **Build** > **Branch control**.
+2. Turn off **Enable automatic production branch deployments**.
+3. Set **Preview branch** to **None (Disable automatic branch deployments)**.
+4. Save. The build command, build output directory, and build variables are no longer used.
 
-If Cloudflare suggests the SvelteKit preset, override its output directory to `build`. `.svelte-kit/cloudflare` belongs to the runtime adapter and is not this site's output.
+Create an API token under **My Profile** > **API Tokens** > **Create Token** > **Custom token**, with the permission **Account** > **Cloudflare Pages** > **Edit**, restricted to this account. Copy the account ID from the dashboard's account home.
 
-## Verify the deployment
+### GitHub
 
-1. Save the settings and deploy the branch containing the mise migration.
-2. Open the generated `*.pages.dev` URL.
-3. Check the homepage, static assets, and direct navigation to a blog post. Routes use trailing slashes and produce `route/index.html` files.
-4. Add the production custom domain once the Pages URL works.
+In the repository, open **Settings** > **Environments** and create `production`. Under **Deployment branches and tags**, allow only `main`. Add these environment secrets:
 
-Pushes to `main` update production. Other enabled branches produce preview deployments. The staging mise config labels those preview builds; it does not create a separate Pages project.
+| Secret                  | Value                     |
+| ----------------------- | ------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | The token created above   |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account ID |
 
-GitHub Actions checks the code and static build. Cloudflare's Git integration handles publishing; there is no deployment task or Cloudflare API token in this repository.
+## Deploy from a laptop
+
+Log in once with `bun run wrangler login`, then run `mise -E production run deploy`. The task asks before it uploads. Without `-E production`, it fails instead of deploying.
+
+## Verify
+
+1. Push to `main` and check that the `deploy` job succeeds.
+2. Check the homepage, static assets, and direct navigation to a blog post on the production domain. Routes use trailing slashes and produce `route/index.html` files.
 
 ## Troubleshooting
 
-- If the log runs `wrangler deploy`, check that the project uses Pages Git integration rather than Workers Builds.
-- If the output directory is missing, confirm it is set to `build`.
-- If mise reports an untrusted config, confirm the build command includes `mise trust` before installation and tasks.
-- If dependencies are missing, confirm `mise run setup` finishes before `mise run build`.
-- For local inspection, run `mise run build` followed by `mise run preview`.
+- **Cloudflare still builds on push**, or its `Cloudflare Pages` check fails on new commits: automatic deployments are still on. Repeat the Cloudflare steps above.
+- **Authentication error**: the `production` environment is missing a secret, or the token lacks **Cloudflare Pages: Edit** on this account.
+- **Project not found**: the project name in the `deploy` task in `mise.toml` must match the Pages project.
+- **`task requires confirmation`** in CI: the deploy step must set `MISE_YES: '1'`.
+- For local inspection without deploying, run `mise run build` followed by `mise run preview`.
